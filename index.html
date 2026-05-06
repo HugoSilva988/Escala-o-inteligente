@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Escalação Completa</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #0f172a;
+  color: white;
+  text-align: center;
+}
+
+.container {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.menu {
+  width: 250px;
+  background: #1e293b;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.item {
+  background: #334155;
+  margin: 5px;
+  padding: 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+input, select, button {
+  margin: 5px;
+  padding: 8px;
+  border-radius: 10px;
+  border: none;
+}
+
+/* CAMPO */
+.campo {
+  width: 400px;
+  height: 650px;
+  position: relative;
+  border-radius: 15px;
+  background: green;
+}
+
+/* posição */
+.posicao {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  position: absolute;
+  border: 2px dashed white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* destaque */
+.ativa {
+  animation: piscar 1s infinite;
+  border-color: yellow;
+}
+
+@keyframes piscar {
+  0% { box-shadow: 0 0 10px yellow; }
+  50% { box-shadow: 0 0 25px yellow; }
+  100% { box-shadow: 0 0 10px yellow; }
+}
+
+/* jogador */
+.jogador {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #1e293b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.numero { font-weight: bold; }
+
+.capitao { border: 2px solid gold; }
+
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: gold;
+  color: black;
+  border-radius: 50%;
+  padding: 3px 6px;
+  font-size: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>⚽ Escalação Completa</h1>
+
+<div class="container">
+
+<!-- MENU -->
+<div class="menu">
+
+<h3>Adicionar Jogador</h3>
+<input id="nome" placeholder="Nome">
+<input id="numero" placeholder="Número">
+<select id="posicao">
+  <option value="GOL">Goleiro</option>
+  <option value="ZAG">Zagueiro</option>
+  <option value="MEI">Meio</option>
+  <option value="ATA">Ataque</option>
+</select>
+
+<button onclick="add()">Adicionar</button>
+
+<h3>Jogadores</h3>
+<div id="lista"></div>
+
+<button onclick="limparLista()">❌ Limpar Lista</button>
+
+</div>
+
+<!-- CAMPO -->
+<div>
+<button onclick="limparCampo()">🧹 Limpar Campo</button>
+
+<div class="campo" id="campo"></div>
+</div>
+
+</div>
+
+<script>
+let jogadores = [];
+let selecionado = null;
+let campoJogadores = [];
+
+/* posições do campo */
+const posicoes = [
+  {x:50,y:90,pos:"GOL"},
+  {x:30,y:70,pos:"ZAG"},
+  {x:70,y:70,pos:"ZAG"},
+  {x:20,y:50,pos:"MEI"},
+  {x:50,y:50,pos:"MEI"},
+  {x:80,y:50,pos:"MEI"},
+  {x:30,y:30,pos:"ATA"},
+  {x:70,y:30,pos:"ATA"}
+];
+
+/* adicionar jogador */
+function add() {
+  const nome = document.getElementById("nome").value;
+  const numero = document.getElementById("numero").value;
+  const pos = document.getElementById("posicao").value;
+
+  if (!nome) return;
+
+  jogadores.push({ nome, numero, pos });
+  renderLista();
+}
+
+/* lista */
+function renderLista() {
+  const lista = document.getElementById("lista");
+  lista.innerHTML = "";
+
+  jogadores.forEach((j,i)=>{
+    const div = document.createElement("div");
+    div.classList.add("item");
+    div.innerText = `${j.nome} (${j.pos})`;
+    div.onclick = () => selecionar(i);
+    lista.appendChild(div);
+  });
+}
+
+/* selecionar */
+function selecionar(i) {
+  selecionado = jogadores[i];
+  destacarPosicoes();
+}
+
+/* destacar */
+function destacarPosicoes() {
+  const els = document.querySelectorAll(".posicao");
+
+  els.forEach((el,i)=>{
+    el.classList.remove("ativa");
+
+    if (posicoes[i].pos === selecionado.pos) {
+      el.classList.add("ativa");
+    }
+  });
+}
+
+/* colocar jogador */
+function colocar(i) {
+  if (!selecionado) return;
+
+  if (posicoes[i].pos !== selecionado.pos) {
+    alert("Posição errada!");
+    return;
+  }
+
+  campoJogadores[i] = {
+    ...selecionado,
+    capitao: false
+  };
+
+  renderCampo();
+}
+
+/* render campo */
+function renderCampo() {
+  const els = document.querySelectorAll(".posicao");
+
+  els.forEach((el,i)=>{
+    const j = campoJogadores[i];
+
+    if (!j) {
+      el.innerHTML = posicoes[i].pos;
+      return;
+    }
+
+    el.innerHTML = `
+      <div class="jogador ${j.capitao ? 'capitao' : ''}">
+        ${j.capitao ? '<div class="badge">C</div>' : ''}
+        <div class="numero">#${j.numero}</div>
+        <div>${j.nome}</div>
+      </div>
+    `;
+
+    el.onclick = () => {
+      campoJogadores.forEach(x=>x.capitao=false);
+      j.capitao = true;
+      renderCampo();
+    };
+  });
+}
+
+/* limpar campo */
+function limparCampo() {
+  campoJogadores = [];
+  renderCampo();
+}
+
+/* limpar lista */
+function limparLista() {
+  jogadores = [];
+  campoJogadores = [];
+  renderLista();
+  renderCampo();
+}
+
+/* gerar campo */
+function gerarCampo() {
+  const campo = document.getElementById("campo");
+
+  posicoes.forEach((p,i)=>{
+    const div = document.createElement("div");
+    div.classList.add("posicao");
+
+    div.style.left = p.x + "%";
+    div.style.top = p.y + "%";
+
+    div.onclick = () => colocar(i);
+
+    campo.appendChild(div);
+  });
+}
+
+/* iniciar */
+gerarCampo();
+</script>
+
+</body>
+</html>
